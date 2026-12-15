@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest --cov=helpdesk --cov-report=term-missing --cov-fail-under=95
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t helpdesk-api .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name hd -p 8000:8000 helpdesk-api
+          for i in $(seq 1 20); do curl -sf localhost:8000/health && exit 0; sleep 1; done
+          docker logs hd; exit 1
