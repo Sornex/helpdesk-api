@@ -1,0 +1,45 @@
+### Example requests (VS Code REST Client / IntelliJ HTTP client).
+### Create keys first:  helpdesk create-user "Anna Agent" agent
+@base = http://127.0.0.1:8000
+@agent = hd_paste_agent_key_here
+@reporter = hd_paste_reporter_key_here
+
+### Reporter opens a ticket
+POST {{base}}/tickets
+X-API-Key: {{reporter}}
+Content-Type: application/json
+
+{"title": "VPN does not connect", "description": "Timeout since 9:00", "category": "network", "priority": "high"}
+
+### Agent: most urgent unresolved tickets first
+GET {{base}}/tickets?status=open&limit=10
+X-API-Key: {{agent}}
+
+### Agent starts work
+POST {{base}}/tickets/TCK-0001/status
+X-API-Key: {{agent}}
+Content-Type: application/json
+
+{"status": "in_progress", "note": "Checking the VPN gateway"}
+
+### Ask the reporter something; the SLA clock pauses while waiting
+POST {{base}}/tickets/TCK-0001/status
+X-API-Key: {{agent}}
+Content-Type: application/json
+
+{"status": "waiting", "note": "Which VPN client version do you use?"}
+
+### Reporter answers
+POST {{base}}/tickets/TCK-0001/comments
+X-API-Key: {{reporter}}
+Content-Type: application/json
+
+{"body": "Version 5.2"}
+
+### Overdue tickets
+GET {{base}}/tickets?overdue=true
+X-API-Key: {{agent}}
+
+### Team statistics
+GET {{base}}/stats
+X-API-Key: {{agent}}
